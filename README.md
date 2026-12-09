@@ -101,3 +101,7 @@ The API tests use a throwaway spreadsheet and a throwaway admin key; they never 
 ## License
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can read, run, fork and learn from this code, and use it for personal, educational, charitable or other noncommercial purposes. **Commercial use is not allowed without a separate license** from 11-OH; open an issue on this repository to ask about one. This is not an OSI-approved open-source license.
+
+## Name and logo
+
+The license above covers the code only. The 11-OH name and logo are not licensed with it: you may not use them to name or promote your own product or service. Saying where the code came from ("based on 11-OH QR") is fine.
