@@ -1,0 +1,151 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Study } from './study';
+
+const CARDS = [
+  { id: 'q1', question: 'What is DNS?', category: 'Web', type: 'Technical', level: 'Any', status: 'Verified', answer: 'Names to IPs.', sources: ['https://www.example.com/dns'], submittedBy: '' },
+  { id: 'q2', question: 'Tell me about a conflict.', category: 'Teamwork', type: 'Behavioral', level: 'Any', status: 'Unanswered', answer: '', sources: [], submittedBy: '' },
+  { id: 'q3', question: 'What is a JWT?', category: 'Security', type: 'Technical', level: 'Mid', status: 'Answered', answer: 'A signed token.', sources: [], submittedBy: 'Sam' },
+];
+
+describe('Study', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  function load(cards: unknown[] = CARDS) {
+    const fixture = TestBed.createComponent(Study);
+    fixture.detectChanges();
+    http.expectOne('/api/questions').flush(cards);
+    fixture.detectChanges();
+    return { fixture, study: fixture.componentInstance as any, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the brand and loads the questions from the API', () => {
+    const { el } = load();
+    expect(el.querySelector('h1')?.textContent).toContain('11-OH Interview Cards');
+    expect(el.textContent).toContain('Card 1 of 3');
+    expect(el.textContent).toContain('What is DNS?');
+  });
+
+  it('shows a friendly message when the API is down', () => {
+    const fixture = TestBed.createComponent(Study);
+    fixture.detectChanges();
+    http.expectOne('/api/questions').flush('nope', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Could not load the questions');
+  });
+
+  it('flips a card and flips it back', () => {
+    const { study } = load();
+    expect(study.flipped()).toBe(false);
+    study.flip();
+    expect(study.flipped()).toBe(true);
+    study.flip();
+    expect(study.flipped()).toBe(false);
+  });
+
+  it('moves forward and wraps around at the end of the deck', () => {
+    const { study } = load();
+    study.next(); study.next();
+    expect(study.current().id).toBe('q3');
+    study.next();
+    expect(study.current().id).toBe('q1');
+    study.prev();
+    expect(study.current().id).toBe('q3');
+  });
+
+  it('lists the categories and types for the filters, sorted', () => {
+    const { study } = load();
+    expect(study.categories()).toEqual(['Security', 'Teamwork', 'Web']);
+    expect(study.types()).toEqual(['Behavioral', 'Technical']);
+  });
+
+  it('filters by category, type and answer status together', () => {
+    const { study } = load();
+    study.type.set('Technical');
+    expect(study.deck().map((c: any) => c.id)).toEqual(['q1', 'q3']);
+    study.status.set('Verified');
+    expect(study.deck().map((c: any) => c.id)).toEqual(['q1']);
+    study.category.set('Security');
+    expect(study.deck()).toEqual([]);
+    expect(study.current()).toBeNull();
+  });
+
+  it('keeps the position valid when a filter shrinks the deck', () => {
+    const { fixture, study } = load();
+    study.next(); study.next(); // on q3
+    study.category.set('Web');
+    fixture.detectChanges();
+    expect(study.index()).toBe(0);
+    expect(study.current().id).toBe('q1');
+  });
+
+  it('marks a card, advances, and saves progress', () => {
+    const { fixture, study } = load();
+    study.mark('known');
+    fixture.detectChanges();
+    expect(study.current().id).toBe('q2');
+    expect(study.knownCount()).toBe(1);
+    expect(JSON.parse(localStorage.getItem('flashcards.progress.v1')!)).toEqual({ q1: 'known' });
+  });
+
+  it('restores saved progress on load', () => {
+    localStorage.setItem('flashcards.progress.v1', JSON.stringify({ q2: 'review' }));
+    const { study } = load();
+    expect(study.reviewCount()).toBe(1);
+  });
+
+  it('survives corrupted saved progress', () => {
+    localStorage.setItem('flashcards.progress.v1', '{not json');
+    const { study } = load();
+    expect(study.progress()).toEqual({});
+  });
+
+  it('can hide cards already known, and reset progress', () => {
+    const { fixture, study } = load();
+    study.mark('known');
+    study.hideKnown.set(true);
+    fixture.detectChanges();
+    expect(study.deck().map((c: any) => c.id)).toEqual(['q2', 'q3']);
+    study.resetProgress();
+    expect(study.deck().length).toBe(3);
+  });
+
+  it('shuffles deterministically for a given seed and keeps every card', () => {
+    const { study } = load();
+    study.shuffled.set(true);
+    const first = study.deck().map((c: any) => c.id);
+    expect([...first].sort()).toEqual(['q1', 'q2', 'q3']);
+    expect(study.deck().map((c: any) => c.id)).toEqual(first);
+  });
+
+  it('labels behavioral answers differently from technical ones', () => {
+    const { study } = load();
+    expect(study.answerLabel(CARDS[0])).toBe('Answer');
+    expect(study.answerLabel(CARDS[1])).toBe('What a strong answer looks like');
+  });
+
+  it('shows just the host name for sources', () => {
+    const { study } = load();
+    expect(study.hostOf('https://www.example.com/dns')).toBe('example.com');
+    expect(study.hostOf('not a url')).toBe('not a url');
+  });
+
+  it('arrow keys move between cards, but not while typing in a form field', () => {
+    const { study } = load();
+    study.onKey({ key: 'ArrowRight', target: document.body } as unknown as KeyboardEvent);
+    expect(study.current().id).toBe('q2');
+    study.onKey({ key: 'ArrowRight', target: document.createElement('select') } as unknown as KeyboardEvent);
+    expect(study.current().id).toBe('q2');
+    study.onKey({ key: 'ArrowLeft', target: document.body } as unknown as KeyboardEvent);
+    expect(study.current().id).toBe('q1');
+  });
+});

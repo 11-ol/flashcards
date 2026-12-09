@@ -84,4 +84,16 @@ Validation errors return 400 with `{ "errors": { "<field>": "<message>" } }`. A 
 - Question submission form (planned: form to spreadsheet, then review before adding)
 - Real sign-in (Microsoft Entra ID) when hosted; the shared key is for local use
 - Hosting, HTTPS, and rate limiting on public endpoints
-- Automated tests
+
+## Tests
+
+Every pull request runs the same checks in GitHub Actions (build, API tests, web tests). To run them locally:
+
+```powershell
+dotnet test tests/Flashcards.Tests/Flashcards.Tests.csproj      # API tests
+cd web
+npm ci
+npx ng test --no-watch              # web tests
+```
+
+The API tests use a throwaway spreadsheet and a throwaway admin key; they never touch `api/data/questions.xlsx`. They cover the validation and honesty rules, the admin key and lockout, and the question and set endpoints. The web tests cover the study deck, saved progress and the light/dark toggle.
