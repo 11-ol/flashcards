@@ -1,0 +1,137 @@
+<main>
+  <header>
+    <h1>11-OH Interview Cards</h1>
+    <p>Real interview questions from real interviews. Answers are added only after they have been checked against sources.</p>
+  </header>
+
+  @if (loading()) {
+    <p class="note">Loading questions…</p>
+  } @else if (loadError()) {
+    <p class="error" role="alert">{{ loadError() }}</p>
+  } @else {
+    <section class="filters" aria-label="Filters">
+      <label>
+        <span>Category</span>
+        <select [value]="category()" (change)="setFilter(category, $event)">
+          <option value="">All</option>
+          @for (c of categories(); track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Type</span>
+        <select [value]="type()" (change)="setFilter(type, $event)">
+          <option value="">All</option>
+          @for (t of types(); track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Answer status</span>
+        <select [value]="status()" (change)="setFilter(status, $event)">
+          <option value="">All</option>
+          <option value="Verified">Verified</option>
+          <option value="Answered">Answered</option>
+          <option value="Unanswered">Unanswered</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="shuffled()" (change)="toggleShuffle($event)" />
+        <span>Shuffle</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="hideKnown()" (change)="toggleHideKnown($event)" />
+        <span>Hide cards I know</span>
+      </label>
+    </section>
+
+    @if (current(); as card) {
+      <p class="counter" aria-live="polite">
+        Card {{ index() + 1 }} of {{ deck().length }} ·
+        {{ knownCount() }} got it · {{ reviewCount() }} to review
+      </p>
+
+      <button
+        type="button"
+        class="card"
+        [class.flipped]="flipped()"
+        (click)="flip()"
+        [attr.aria-label]="flipped() ? 'Showing the answer. Press to show the question.' : 'Showing the question. Press to show the answer.'"
+      >
+        <span class="meta">
+          <span class="tag">{{ card.category }}</span>
+          <span class="tag">{{ card.type }}</span>
+          @if (card.level !== 'Any') {
+            <span class="tag">{{ card.level }}</span>
+          }
+          @if (currentMark(); as m) {
+            <span class="tag mark-{{ m }}">{{ m === 'known' ? 'Got it' : 'Review' }}</span>
+          }
+        </span>
+
+        @if (!flipped()) {
+          <span class="question">{{ card.question }}</span>
+          <span class="hint">Click to reveal the answer</span>
+        } @else {
+          <span class="answer-head">
+            {{ answerLabel(card) }}
+            <span class="status status-{{ card.status.toLowerCase() }}">{{ card.status }}</span>
+          </span>
+
+          @if (card.answer) {
+            <span class="answer">{{ card.answer }}</span>
+          } @else {
+            <span class="answer pending">
+              We're still researching this one. The answer will be added once it's been checked against sources.
+            </span>
+          }
+
+          @if (card.status !== 'Verified' && card.answer) {
+            <span class="caution">
+              This answer hasn't been verified against sources yet. Treat it as a starting point.
+            </span>
+          }
+        }
+      </button>
+
+      @if (flipped()) {
+        @if (card.sources.length) {
+          <div class="sources">
+            <strong>Sources</strong>
+            <ul>
+              @for (s of card.sources; track s) {
+                <li><a [href]="s" target="_blank" rel="noopener noreferrer">{{ hostOf(s) }}</a></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (card.submittedBy) {
+          <p class="credit">Question submitted by {{ card.submittedBy }}</p>
+        }
+      }
+
+      <nav class="controls" aria-label="Card controls">
+        <button type="button" (click)="prev()">← Previous</button>
+        <button type="button" class="review" [disabled]="!flipped()" (click)="mark('review')">Review again</button>
+        <button type="button" class="known" [disabled]="!flipped()" (click)="mark('known')">Got it</button>
+        <button type="button" (click)="next()">Next →</button>
+      </nav>
+
+      <p class="footnote">
+        Tip: use the ← → arrow keys to move between cards.
+        <button type="button" class="link" (click)="reshuffle()">Reshuffle</button>
+        ·
+        <button type="button" class="link" (click)="resetProgress()">Reset my progress</button>
+      </p>
+    } @else {
+      <p class="note">
+        No cards match these filters.
+        @if (cards().length === 0) {
+          The question list is empty.
+        }
+      </p>
+    }
+  }
+</main>

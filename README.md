@@ -1,0 +1,87 @@
+# 11-OH Interview Cards
+
+Crowdsourced interview questions as flash cards. Questions come from an Excel workbook;
+answers are added only after they have been researched and checked against sources.
+
+```
+api/   ASP.NET Core (.NET 10) API   http://localhost:5033   reads and writes api/data/questions.xlsx
+web/   Angular app                  http://localhost:4300   study page at /, admin at /admin; proxies /api to the API
+```
+
+## Run locally
+
+One-time: set a local admin key (stored outside the project, in .NET user secrets):
+
+    cd api
+    dotnet user-secrets set "Admin:Key" "<a random string of 16+ characters>"
+
+Terminal 1 (API; Development mode is what loads user secrets):
+
+    cd api
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    dotnet run --no-launch-profile --urls http://localhost:5033
+
+Terminal 2 (web):
+
+    cd web
+    npm install
+    npx ng serve --port 4300
+
+Open http://localhost:4300 (study) or http://localhost:4300/admin (admin).
+To look up your key later, run `dotnet user-secrets list` in the `api` folder.
+
+## The data: `api/data/questions.xlsx`
+
+Sheet `Questions`. Row 1 is the header. Column order doesn't matter, columns are matched by name.
+If the file is missing, the API creates this template with placeholder questions.
+
+| Column | Notes |
+|--------|-------|
+| `Id` | Unique per question (`q1`, `q2`, ...). New questions get the next id automatically. A stable id keeps users' "got it" progress attached to the right card. |
+| `Question` | Required. Rows without a question are skipped. |
+| `Category` | e.g. Security, DevOps, Product. Drives the Category filter. |
+| `Type` | `Technical`, `Behavioral` or `Situational`. Behavioral and Situational cards label the answer "What a strong answer looks like". |
+| `Level` | `Any`, `Junior`, `Mid` or `Senior`. |
+| `Status` | `Unanswered`, `Answered`, or `Verified`. Only `Verified` when the answer is backed by sources. |
+| `Answer` | Plain text. |
+| `Sources` | One URL per line (Alt+Enter in Excel) or separated by `;`. Only http/https links are shown. |
+| `SubmittedBy` | Optional credit for the contributor. |
+
+Sheet `Sets` (created automatically): `Id`, `Name`, `Description`, `QuestionIds` (comma-separated).
+
+The API re-reads the workbook whenever it changes, so edits made in Excel show up on the next page load.
+The template's questions are placeholders; none has been researched or verified.
+
+## Admin
+
+Sign in at `/admin` with the admin key. If no key is configured, admin endpoints return 503 (disabled).
+After 5 wrong keys from one address, further attempts are blocked for 15 minutes.
+
+- **Questions:** add, edit, delete. A question can only be **Verified** if it has an answer and at least one source; **Answered** needs an answer; **Unanswered** can't have one.
+- **Sets:** pick and order questions, name the set, then open an **interviewer sheet** (print-friendly, optional answers, "Copy as text").
+- Edits are written back to the workbook. Before every change the previous file is copied to `api/data/backups/` (last 30 kept).
+- If the workbook is open in Excel, writes fail with a clear message instead of corrupting anything. Close it and retry. Reads keep working.
+
+## API
+
+Public:
+
+- `GET /api/questions?category=&type=&status=&level=` returns cards (filters optional, case-insensitive)
+- `GET /api/facets` returns the filter values and total
+- `GET /api/health`
+
+Admin (header `X-Admin-Key`):
+
+- `GET /api/admin/ping`, `GET /api/admin/options`
+- `POST /api/admin/questions`, `PUT /api/admin/questions/{id}`, `DELETE /api/admin/questions/{id}`
+- `GET /api/admin/sets`, `POST /api/admin/sets`, `PUT /api/admin/sets/{id}`, `DELETE /api/admin/sets/{id}`
+
+Validation errors return 400 with `{ "errors": { "<field>": "<message>" } }`. A locked workbook returns 409.
+
+## Not built yet
+
+- Moving the data from Excel to a database (the store is one class, `QuestionStore`, so this is a contained swap)
+- Question submission form (planned: form to spreadsheet, then review before adding)
+- Real sign-in (Microsoft Entra ID) when hosted; the shared key is for local use
+- Hosting, HTTPS, and rate limiting on public endpoints
+- Automated tests

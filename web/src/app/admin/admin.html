@@ -1,0 +1,290 @@
+<main>
+  @if (!signedIn()) {
+    <section class="login">
+      <h1>Admin</h1>
+      <p>Enter the admin key to manage questions and sets.</p>
+      @if (loginError()) {
+        <p class="banner error" role="alert">{{ loginError() }}</p>
+      }
+      <label>
+        <span>Admin key</span>
+        <input
+          type="password"
+          autocomplete="off"
+          [(ngModel)]="keyInput"
+          (keydown.enter)="login()"
+          [disabled]="checking()"
+        />
+      </label>
+      <button type="button" class="primary" (click)="login()" [disabled]="checking()">
+        {{ checking() ? 'Checking…' : 'Sign in' }}
+      </button>
+      <p class="muted"><a href="/">← Back to the flash cards</a></p>
+    </section>
+  } @else if (sheetSet(); as sheet) {
+    <!-- Interviewer sheet: print-friendly -->
+    <div class="toolbar no-print">
+      <button type="button" (click)="closeSheet()">← Back to sets</button>
+      <label class="check">
+        <input type="checkbox" [checked]="includeAnswers()" (change)="includeAnswers.set(!includeAnswers())" />
+        <span>Include answers (interviewer guide)</span>
+      </label>
+      <button type="button" (click)="copyText()">Copy as text</button>
+      <button type="button" class="primary" (click)="print()">Print</button>
+    </div>
+    @if (message()) { <p class="banner ok no-print" role="status">{{ message() }}</p> }
+    @if (error()) { <p class="banner error no-print" role="alert">{{ error() }}</p> }
+
+    <article class="sheet">
+      <h1>{{ sheet.name }}</h1>
+      @if (sheet.description) {
+        <p class="desc">{{ sheet.description }}</p>
+      }
+      <p class="fill">Candidate: ______________________ &nbsp; Date: ______________ &nbsp; Interviewer: ______________________</p>
+      <ol>
+        @for (c of sheetCards(); track c.id) {
+          <li>
+            <p class="q">{{ c.question }}</p>
+            <p class="tags">{{ c.category }} · {{ c.type }}@if (c.level !== 'Any') { · {{ c.level }} }</p>
+            @if (includeAnswers()) {
+              @if (c.answer) {
+                <p class="a"><strong>Answer ({{ c.status }}):</strong> {{ c.answer }}</p>
+                @if (c.status !== 'Verified') {
+                  <p class="a small">Not yet verified against sources.</p>
+                }
+              } @else {
+                <p class="a small">No answer yet.</p>
+              }
+            }
+            <p class="notes">Notes:</p>
+            <div class="lines"></div>
+          </li>
+        }
+      </ol>
+      @if (sheetCards().length === 0) {
+        <p class="muted">This set has no questions that still exist.</p>
+      }
+    </article>
+  } @else {
+    <header class="top no-print">
+      <h1>Admin</h1>
+      <div class="top-actions">
+        <a href="/">View flash cards</a>
+        <button type="button" (click)="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    <nav class="tabs no-print" aria-label="Admin sections">
+      <button type="button" [class.active]="tab() === 'questions'" (click)="switchTab('questions')">
+        Questions ({{ cards().length }})
+      </button>
+      <button type="button" [class.active]="tab() === 'sets'" (click)="switchTab('sets')">
+        Sets ({{ sets().length }})
+      </button>
+    </nav>
+
+    @if (message()) { <p class="banner ok" role="status">{{ message() }}</p> }
+    @if (error()) { <p class="banner error" role="alert">{{ error() }}</p> }
+
+    @if (tab() === 'questions') {
+      @if (draft(); as d) {
+        <section class="panel" aria-label="Question editor">
+          <h2>{{ d.id ? 'Edit question ' + d.id : 'New question' }}</h2>
+
+          <label>
+            <span>Question</span>
+            <textarea rows="2" maxlength="500" [(ngModel)]="d.question"></textarea>
+            @if (fieldErrors()['question']) { <em class="field-error">{{ fieldErrors()['question'] }}</em> }
+          </label>
+
+          <div class="grid">
+            <label>
+              <span>Category</span>
+              <input type="text" maxlength="50" list="cat-list" [(ngModel)]="d.category" placeholder="e.g. Security" />
+              <datalist id="cat-list">
+                @for (c of categories(); track c) { <option [value]="c"></option> }
+              </datalist>
+              @if (fieldErrors()['category']) { <em class="field-error">{{ fieldErrors()['category'] }}</em> }
+            </label>
+            <label>
+              <span>Type</span>
+              <select [(ngModel)]="d.type">
+                @for (t of options().types; track t) { <option [value]="t">{{ t }}</option> }
+              </select>
+              @if (fieldErrors()['type']) { <em class="field-error">{{ fieldErrors()['type'] }}</em> }
+            </label>
+            <label>
+              <span>Level</span>
+              <select [(ngModel)]="d.level">
+                @for (l of options().levels; track l) { <option [value]="l">{{ l }}</option> }
+              </select>
+            </label>
+            <label>
+              <span>Status</span>
+              <select [(ngModel)]="d.status">
+                @for (s of options().statuses; track s) { <option [value]="s">{{ s }}</option> }
+              </select>
+              @if (fieldErrors()['status']) { <em class="field-error">{{ fieldErrors()['status'] }}</em> }
+            </label>
+          </div>
+
+          <label>
+            <span>Answer</span>
+            <textarea rows="5" maxlength="5000" [(ngModel)]="d.answerText"></textarea>
+            @if (fieldErrors()['answer']) { <em class="field-error">{{ fieldErrors()['answer'] }}</em> }
+          </label>
+
+          <label>
+            <span>Sources (one URL per line)</span>
+            <textarea rows="3" [(ngModel)]="d.sourcesText" placeholder="https://…"></textarea>
+            @if (fieldErrors()['sources']) { <em class="field-error">{{ fieldErrors()['sources'] }}</em> }
+            <small>Mark a question Verified only when the answer is backed by at least one source.</small>
+          </label>
+
+          <label>
+            <span>Credit (optional)</span>
+            <input type="text" maxlength="100" [(ngModel)]="d.submittedBy" placeholder="Name of the person who submitted it" />
+            @if (fieldErrors()['submittedBy']) { <em class="field-error">{{ fieldErrors()['submittedBy'] }}</em> }
+          </label>
+
+          <div class="actions">
+            <button type="button" class="primary" (click)="saveQuestion()" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save' }}
+            </button>
+            <button type="button" (click)="cancelDraft()">Cancel</button>
+          </div>
+        </section>
+      } @else {
+        <div class="toolbar">
+          <input
+            type="search"
+            placeholder="Search questions…"
+            aria-label="Search questions"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+          <select aria-label="Filter by category" [value]="filterCategory()" (change)="filterCategory.set($any($event.target).value)">
+            <option value="">All categories</option>
+            @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+          </select>
+          <select aria-label="Filter by status" [value]="filterStatus()" (change)="filterStatus.set($any($event.target).value)">
+            <option value="">All statuses</option>
+            @for (s of options().statuses; track s) { <option [value]="s">{{ s }}</option> }
+          </select>
+          <button type="button" class="primary" (click)="newQuestion()">+ New question</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Question</th><th>Category</th><th>Type</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              @for (c of filtered(); track c.id) {
+                <tr>
+                  <td>{{ c.id }}</td>
+                  <td>{{ shorten(c.question) }}</td>
+                  <td>{{ c.category }}</td>
+                  <td>{{ c.type }}</td>
+                  <td><span class="status status-{{ c.status.toLowerCase() }}">{{ c.status }}</span></td>
+                  <td class="row-actions">
+                    <button type="button" (click)="edit(c)">Edit</button>
+                    <button type="button" class="danger" (click)="removeQuestion(c)">Delete</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="muted">No questions match.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      @if (setDraft(); as sd) {
+        <section class="panel" aria-label="Set editor">
+          <h2>{{ sd.id ? 'Edit set' : 'New set' }}</h2>
+
+          <label>
+            <span>Name</span>
+            <input type="text" maxlength="100" [value]="sd.name" (input)="onSetField('name', $event)" placeholder="e.g. Senior backend screen" />
+            @if (fieldErrors()['name']) { <em class="field-error">{{ fieldErrors()['name'] }}</em> }
+          </label>
+          <label>
+            <span>Description (optional)</span>
+            <textarea rows="2" maxlength="500" [value]="sd.description" (input)="onSetField('description', $event)"></textarea>
+          </label>
+
+          <div class="two-col">
+            <div>
+              <h3>Pick questions</h3>
+              <input
+                type="search"
+                placeholder="Filter questions…"
+                aria-label="Filter questions to pick"
+                [value]="pickerSearch()"
+                (input)="pickerSearch.set($any($event.target).value)"
+              />
+              <ul class="picker">
+                @for (c of pickerList(); track c.id) {
+                  <li>
+                    <label class="check">
+                      <input type="checkbox" [checked]="isPicked(c.id)" (change)="togglePick(c.id)" />
+                      <span>{{ shorten(c.question, 80) }} <small>({{ c.category }})</small></span>
+                    </label>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div>
+              <h3>In this set ({{ sd.ids.length }})</h3>
+              @if (fieldErrors()['questionIds']) { <em class="field-error">{{ fieldErrors()['questionIds'] }}</em> }
+              <ol class="chosen">
+                @for (item of selectedCards(); track item.id; let i = $index) {
+                  <li>
+                    <span>{{ item.card ? shorten(item.card.question, 70) : item.id + ' (missing)' }}</span>
+                    <span class="mini">
+                      <button type="button" aria-label="Move up" [disabled]="i === 0" (click)="move(i, -1)">↑</button>
+                      <button type="button" aria-label="Move down" [disabled]="i === sd.ids.length - 1" (click)="move(i, 1)">↓</button>
+                      <button type="button" aria-label="Remove from set" (click)="togglePick(item.id)">✕</button>
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="muted">Nothing picked yet.</li>
+                }
+              </ol>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="primary" (click)="saveSet()" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save set' }}
+            </button>
+            <button type="button" (click)="cancelSet()">Cancel</button>
+          </div>
+        </section>
+      } @else {
+        <div class="toolbar">
+          <button type="button" class="primary" (click)="newSet()">+ New set</button>
+        </div>
+        <ul class="set-list">
+          @for (s of sets(); track s.id) {
+            <li>
+              <div>
+                <strong>{{ s.name }}</strong>
+                <small>{{ s.questionIds.length }} questions</small>
+                @if (s.description) { <p>{{ s.description }}</p> }
+              </div>
+              <div class="row-actions">
+                <button type="button" (click)="openSheet(s)">Interviewer sheet</button>
+                <button type="button" (click)="editSet(s)">Edit</button>
+                <button type="button" class="danger" (click)="removeSet(s)">Delete</button>
+              </div>
+            </li>
+          } @empty {
+            <li class="muted">No sets yet. Create one to build an interview question list.</li>
+          }
+        </ul>
+      }
+    }
+  }
+</main>

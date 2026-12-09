@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+dist/
+.angular/
+*.log
+.vs/
+# Excel lock files created while a workbook is open
+~$*.xlsx
+api/data/backups/
+api/data/*.tmp
