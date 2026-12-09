@@ -1,6 +1,162 @@
+/* Theme: light by default; the inline script in index.html sets data-theme="dark" when
+   the visitor prefers dark or has chosen it. All component colors use these variables. */
+:root {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #f7f9fb;
+  --text: #1c1f23;
+  --text-muted: #566070;
+  --border: #d5dae0;
+  --border-strong: #b8bfc7;
+  --row-border: #eef0f3;
+  --tag-bg: #eef1f5;
+  --tag-text: #3a4350;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+  --on-primary: #ffffff;
+  --link: #1a5fc2;
+  --focus: #1a73e8;
+  --danger: #a1260d;
+  --danger-bg: #fdecea;
+  --danger-border: #e3b1a8;
+  --success: #14632f;
+  --success-bg: #dcf5e4;
+  --success-solid: #1e8e4e;
+  --warn: #8a5300;
+  --warn-bg: #fff0d6;
+  --warn-border: #c9801a;
+  --info: #1c4fa0;
+  --info-bg: #e6efff;
+  --flipped-bg: #f3f8ff;
+  --flipped-border: #b9d3f7;
+  --line: #bbbbbb;
+  --line-strong: #999999;
+  --shadow: rgba(20, 30, 50, 0.07);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark; /* dark native controls, scrollbars and pickers */
+  --bg: #0e1318;
+  --surface: #18202a;
+  --surface-2: #131a22;
+  --text: #e7eaee;
+  --text-muted: #a3adb9;
+  --border: #2c3744;
+  --border-strong: #425061;
+  --row-border: #232d38;
+  --tag-bg: #263140;
+  --tag-text: #c9d2dc;
+  --primary: #3b7fe0;
+  --primary-hover: #2f6fcc;
+  --on-primary: #ffffff;
+  --link: #7db3ff;
+  --focus: #7db3ff;
+  --danger: #ff9a8a;
+  --danger-bg: #3b1f1c;
+  --danger-border: #6e3a34;
+  --success: #74dd9c;
+  --success-bg: #163222;
+  --success-solid: #218a55;
+  --warn: #f3b865;
+  --warn-bg: #3a2e12;
+  --warn-border: #b07a22;
+  --info: #93bcff;
+  --info-bg: #1b2b47;
+  --flipped-bg: #16263c;
+  --flipped-border: #2d4b78;
+  --line: #5a6675;
+  --line-strong: #6f7c8c;
+  --shadow: rgba(0, 0, 0, 0.45);
+}
+
+/* Printing is always light, whatever the on-screen theme. */
+@media print {
+  :root[data-theme='dark'] {
+    color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #f7f9fb;
+  --text: #1c1f23;
+  --text-muted: #566070;
+  --border: #d5dae0;
+  --border-strong: #b8bfc7;
+  --row-border: #eef0f3;
+  --tag-bg: #eef1f5;
+  --tag-text: #3a4350;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+  --on-primary: #ffffff;
+  --link: #1a5fc2;
+  --focus: #1a73e8;
+  --danger: #a1260d;
+  --danger-bg: #fdecea;
+  --danger-border: #e3b1a8;
+  --success: #14632f;
+  --success-bg: #dcf5e4;
+  --success-solid: #1e8e4e;
+  --warn: #8a5300;
+  --warn-bg: #fff0d6;
+  --warn-border: #c9801a;
+  --info: #1c4fa0;
+  --info-bg: #e6efff;
+  --flipped-bg: #f3f8ff;
+  --flipped-border: #b9d3f7;
+  --line: #bbbbbb;
+  --line-strong: #999999;
+  --shadow: rgba(20, 30, 50, 0.07);
+  }
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1c1f23;
-  background: #f5f7fa;
+  color: var(--text);
+  background: var(--bg);
+}
+
+input,
+select,
+textarea,
+button {
+  color: inherit;
+}
+
+a {
+  color: var(--link);
+}
+
+::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+*:focus-visible {
+  outline-color: var(--focus);
+}
+
+.theme-toggle {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--surface-2);
+}
+
+@media print {
+  .theme-toggle {
+    display: none;
+  }
 }

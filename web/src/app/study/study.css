@@ -11,7 +11,7 @@ h1 {
 
 header p {
   margin: 0 0 1.5rem;
-  color: #555;
+  color: var(--text-muted);
 }
 
 .filters {
@@ -27,7 +27,7 @@ header p {
   gap: 0.3rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #333;
+  color: var(--text);
 }
 
 .filters label.check {
@@ -41,15 +41,15 @@ select {
   font: inherit;
   font-weight: 400;
   padding: 0.45rem 0.6rem;
-  border: 1px solid #b8bfc7;
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   min-width: 9rem;
 }
 
 .counter {
   margin: 0 0 0.6rem;
-  color: #555;
+  color: var(--text-muted);
   font-size: 0.92rem;
 }
 
@@ -64,16 +64,16 @@ select {
   text-align: left;
   font: inherit;
   color: inherit;
-  background: #fff;
-  border: 1px solid #d5dae0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 2px 10px rgba(20, 30, 50, 0.07);
+  box-shadow: 0 2px 10px var(--shadow);
   cursor: pointer;
 }
 
 .card.flipped {
-  background: #f3f8ff;
-  border-color: #b9d3f7;
+  background: var(--flipped-bg);
+  border-color: var(--flipped-border);
 }
 
 .meta {
@@ -87,18 +87,18 @@ select {
   font-weight: 600;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #eef1f5;
-  color: #3a4350;
+  background: var(--tag-bg);
+  color: var(--tag-text);
 }
 
 .tag.mark-known {
-  background: #dcf5e4;
-  color: #14632f;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .tag.mark-review {
-  background: #fff0d6;
-  color: #8a5300;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .question {
@@ -109,7 +109,7 @@ select {
 }
 
 .hint {
-  color: #6b7480;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
@@ -118,7 +118,7 @@ select {
   align-items: center;
   gap: 0.6rem;
   font-weight: 700;
-  color: #234;
+  color: var(--text);
 }
 
 .status {
@@ -129,18 +129,18 @@ select {
 }
 
 .status-verified {
-  background: #dcf5e4;
-  color: #14632f;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .status-answered {
-  background: #e6efff;
-  color: #1c4fa0;
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .status-unanswered {
-  background: #eef1f5;
-  color: #566070;
+  background: var(--tag-bg);
+  color: var(--text-muted);
 }
 
 .answer {
@@ -150,14 +150,14 @@ select {
 }
 
 .answer.pending {
-  color: #566070;
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .caution {
   font-size: 0.85rem;
-  color: #8a5300;
-  background: #fff6e5;
+  color: var(--warn);
+  background: var(--warn-bg);
   padding: 0.5rem 0.7rem;
   border-radius: 8px;
 }
@@ -173,7 +173,7 @@ select {
 }
 
 .credit {
-  color: #6b7480;
+  color: var(--text-muted);
   font-size: 0.85rem;
   margin: 0.6rem 0 0;
 }
@@ -189,22 +189,22 @@ select {
   font: inherit;
   font-weight: 600;
   padding: 0.6rem 1rem;
-  border: 1px solid #b8bfc7;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
 .controls button.known {
-  background: #1e8e4e;
-  border-color: #1e8e4e;
-  color: #fff;
+  background: var(--success-solid);
+  border-color: var(--success-solid);
+  color: var(--on-primary);
 }
 
 .controls button.review {
-  background: #fff;
-  border-color: #c9801a;
-  color: #8a5300;
+  background: var(--surface);
+  border-color: var(--warn-border);
+  color: var(--warn);
 }
 
 .controls button:disabled {
@@ -214,7 +214,7 @@ select {
 
 .footnote {
   margin-top: 1.1rem;
-  color: #6b7480;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
@@ -223,7 +223,7 @@ button.link {
   background: none;
   border: none;
   padding: 0;
-  color: #1a5fc2;
+  color: var(--link);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -232,17 +232,17 @@ button:focus-visible,
 select:focus-visible,
 input:focus-visible,
 a:focus-visible {
-  outline: 3px solid #1a73e8;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
 .note {
-  color: #555;
+  color: var(--text-muted);
 }
 
 .error {
-  color: #a1260d;
-  background: #fdecea;
+  color: var(--danger);
+  background: var(--danger-bg);
   padding: 0.6rem 0.8rem;
   border-radius: 6px;
 }
