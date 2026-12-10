@@ -100,7 +100,7 @@ The API tests use a throwaway spreadsheet and a throwaway admin key; they never 
 
 ## License
 
-Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can read, run, fork and learn from this code, and use it for personal, educational, charitable or other noncommercial purposes. **Commercial use is not allowed without a separate license** from 11-OL; open an issue on this repository to ask about one. This is not an OSI-approved open-source license.
+**View-only, all rights reserved.** The code is public so you can read it. Running, using, copying, changing or distributing it needs written permission from 11-OL; open an issue on this repository to buy a license. See [LICENSE](LICENSE). This is not an open-source license.
 
 ## Name and logo
 
