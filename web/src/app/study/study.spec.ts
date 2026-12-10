@@ -30,7 +30,7 @@ describe('Study', () => {
 
   it('shows the brand and loads the questions from the API', () => {
     const { el } = load();
-    expect(el.querySelector('h1')?.textContent).toContain('11-OH Interview Cards');
+    expect(el.querySelector('h1')?.textContent).toContain('11-OL Interview Cards');
     expect(el.textContent).toContain('Card 1 of 3');
     expect(el.textContent).toContain('What is DNS?');
   });
