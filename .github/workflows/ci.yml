@@ -34,6 +34,25 @@ jobs:
       - name: Test
         run: dotnet test tests/Flashcards.Tests/Flashcards.Tests.csproj --no-build --configuration Release
 
+  container:
+    name: Container build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag app:ci .
+      - name: Run it and check the page, its script and the server answer
+        run: |
+          docker run --detach --name app --publish 8080:8080 -e DataFile=/tmp/questions.xlsx app:ci
+          trap 'docker logs app' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health
+          script=$(curl --fail --silent http://localhost:8080/ | grep -o 'main-[A-Z0-9]*.js' | head -1)
+          curl --fail --silent --output /dev/null --write-out '%{content_type}' "http://localhost:8080/$script" | grep javascript
+          curl --fail --silent --output /dev/null "http://localhost:8080/api/questions"
+
   web:
     name: Web build and tests
     runs-on: ubuntu-latest

@@ -141,7 +141,7 @@ admin.MapDelete("/sets/{id}", (QuestionStore store, string id) =>
 // The built web page is copied into wwwroot when the app is published. API addresses never fall back to it.
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapFallbackToFile("{*path:regex(^(?!api(/|$)).*$)}", "index.html");
+app.MapFallbackToFile("{*path:nonfile:regex(^(?!api(/|$)).*$)}", "index.html");
 
 app.Run();
 
