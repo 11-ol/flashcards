@@ -138,6 +138,11 @@ admin.MapDelete("/sets/{id}", (QuestionStore store, string id) =>
     catch (StoreBusyException ex) { return Busy(ex); }
 });
 
+// The built web page is copied into wwwroot when the app is published. API addresses never fall back to it.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapFallbackToFile("{*path:regex(^(?!api(/|$)).*$)}", "index.html");
+
 app.Run();
 
 public partial class Program { }
