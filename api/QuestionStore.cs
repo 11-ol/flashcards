@@ -443,6 +443,18 @@ public class QuestionStore
             ("Tell me about a time you disagreed with a teammate. How did you handle it?", "Teamwork", "Behavioral", "Any"),
             ("Everything is a top priority. How do you decide what to build next?", "Product", "Situational", "Mid"),
             ("Tell me about a production incident you owned. What did you change afterward?", "DevOps", "Behavioral", "Senior"),
+            ("What is the difference between QA, QC and testing?", "Quality Assurance", "Technical", "Any"),
+            ("What is the difference between verification and validation?", "Quality Assurance", "Technical", "Any"),
+            ("What goes into a good bug report?", "Quality Assurance", "Technical", "Any"),
+            ("What is the difference between severity and priority?", "Quality Assurance", "Technical", "Any"),
+            ("What is the difference between smoke, sanity and regression testing?", "Quality Assurance", "Technical", "Any"),
+            ("How would you test a login page?", "Quality Assurance", "Technical", "Any"),
+            ("What are boundary value analysis and equivalence partitioning?", "Quality Assurance", "Technical", "Any"),
+            ("What is the difference between black-box and white-box testing?", "Quality Assurance", "Technical", "Any"),
+            ("When would you stop testing?", "Quality Assurance", "Situational", "Any"),
+            ("What should you automate, and what should stay manual?", "Quality Assurance", "Technical", "Any"),
+            ("What is the testing pyramid?", "Quality Assurance", "Technical", "Any"),
+            ("How do you handle a developer who says your bug is not a bug?", "Quality Assurance", "Situational", "Any"),
         ];
         for (var i = 0; i < seed.Length; i++)
         {
