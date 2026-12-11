@@ -30,6 +30,14 @@ public class PublicApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Quality_assurance_questions_are_seeded_without_answers()
+    {
+        var qa = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/questions?category=Quality%20Assurance");
+        Assert.Equal(12, qa.GetArrayLength());
+        Assert.All(qa.EnumerateArray(), q => Assert.Equal("Unanswered", q.GetProperty("status").GetString()));
+    }
+
+    [Fact]
     public async Task Facets_list_categories_and_statuses()
     {
         var json = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/facets");
