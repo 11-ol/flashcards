@@ -13,6 +13,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 }));
 
 var app = builder.Build();
+app.UseSecurityHeaders();
 app.UseCors();
 
 // ---------- public ----------
