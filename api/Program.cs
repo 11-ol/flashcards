@@ -1,3 +1,4 @@
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<QuestionStore>();
@@ -11,6 +12,10 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     if (allowedOrigins.Length > 0)
         p.WithOrigins(allowedOrigins).WithMethods("GET", "POST", "PUT", "DELETE").WithHeaders("Content-Type", "X-Admin-Key");
 }));
+
+// Sends requests, errors and logs to Application Insights when Azure provides the address.
+if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+    builder.Services.AddOpenTelemetry().UseAzureMonitor();
 
 var app = builder.Build();
 app.UseSecurityHeaders();
