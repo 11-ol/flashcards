@@ -1,7 +1,15 @@
-# 11-OL Interview Cards
+# 11-OL Study Cards
 
-Crowdsourced interview questions as flash cards. Questions come from an Excel workbook;
-answers are added only after they have been researched and checked against sources.
+Flash cards with sourced answers. The current deck is the Kubernetes and Cloud Native Associate (KCNA) exam, grouped
+by the four exam domains. Cards come from an Excel workbook; a card is marked Verified only when its answer has at
+least one source, and every KCNA answer was checked against the text of its linked page.
+
+The earlier interview-question cards are archived in `api/data/archive/interview-cards-2026-12-17.xlsx`. To bring
+them back, copy that file over `api/data/questions.xlsx`.
+
+**Read aloud.** Each card has a Read aloud button, a Stop button, a speed choice, and an option to read every card
+automatically (question first, then the answer after you flip it). It uses the browser's built-in speech, so nothing
+is sent to a server. The choice is remembered on that device.
 
 ```
 api/   ASP.NET Core (.NET 10) API   http://localhost:5033   reads and writes api/data/questions.xlsx

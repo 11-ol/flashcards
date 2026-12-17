@@ -1,7 +1,10 @@
 <main>
   <header>
-    <h1>11-OL Interview Cards</h1>
-    <p>Interview questions as flash cards. This is an early version, and the answers are still to come.</p>
+    <h1>11-OL Study Cards</h1>
+    <p>
+      Flash cards for the Kubernetes and Cloud Native Associate (KCNA) exam. Every answer was checked against its
+      linked source. Use Read aloud to listen to a card.
+    </p>
   </header>
 
   @if (loading()) {
@@ -110,6 +113,27 @@
         @if (card.submittedBy) {
           <p class="credit">Question submitted by {{ card.submittedBy }}</p>
         }
+      }
+
+      @if (speechSupported) {
+        <section class="speech" aria-label="Read aloud">
+          <button type="button" (click)="readAloud()" [attr.aria-label]="flipped() ? 'Read the answer aloud' : 'Read the question aloud'">
+            🔊 Read {{ flipped() ? 'answer' : 'question' }} aloud
+          </button>
+          <button type="button" (click)="stopSpeaking()" [disabled]="!speaking()">Stop</button>
+          <label class="check">
+            <input type="checkbox" [checked]="autoRead()" (change)="toggleAutoRead($event)" />
+            <span>Read each card automatically</span>
+          </label>
+          <label>
+            <span>Speed</span>
+            <select [value]="speechRate()" (change)="setSpeechRate($event)">
+              @for (r of speechRates; track r) {
+                <option [value]="r" [selected]="r === speechRate()">{{ r }}x</option>
+              }
+            </select>
+          </label>
+        </section>
       }
 
       <nav class="controls" aria-label="Card controls">
