@@ -244,13 +244,16 @@ describe('Study', () => {
       study.dragStart({ clientX: 100 });
       study.dragMove({ clientX: 200 });
       study.dragEnd();
+      study.flip(); // the click the browser fires after the drag is ignored
       expect(study.progress()['q1']).toBe('known');
       expect(study.current().id).toBe('q2');
+      expect(study.flipped()).toBe(false);
 
       study.flip();
       study.dragStart({ clientX: 200 });
       study.dragMove({ clientX: 100 });
       study.dragEnd();
+      study.flip();
       expect(study.progress()['q2']).toBe('review');
     });
 
@@ -259,7 +262,9 @@ describe('Study', () => {
       study.dragStart({ clientX: 100 });
       study.dragMove({ clientX: 300 });
       study.dragEnd();
+      study.flip(); // the click after the drag
       expect(study.progress()).toEqual({});
+      expect(study.flipped()).toBe(false);
 
       study.flip();
       study.dragStart({ clientX: 100 });
