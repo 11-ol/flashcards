@@ -5,5 +5,7 @@
 **/*.db
 **/*.log
 **/appsettings.Development.json
-api/data
+# the starting deck (api/data/questions.xlsx) ships with the app; backups and the archive do not
+api/data/backups
+api/data/archive
 .git
