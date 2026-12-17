@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
 interface FlashCard {
@@ -15,6 +15,13 @@ interface FlashCard {
 
 type Mark = 'known' | 'review';
 const STORAGE_KEY = 'flashcards.progress.v1';
+const SPEECH_KEY = 'flashcards.speech.v1';
+const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
+
+interface SpeechSettings {
+  auto: boolean;
+  rate: number;
+}
 
 /** Small deterministic PRNG so a shuffle stays stable while you study. */
 function mulberry32(seed: number) {
@@ -49,6 +56,16 @@ export class Study {
   protected readonly index = signal(0);
   protected readonly flipped = signal(false);
   protected readonly progress = signal<Record<string, Mark>>(this.loadProgress());
+
+  // Read aloud uses the browser's built-in speech, so no text leaves the device.
+  protected readonly speechSupported =
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined';
+  protected readonly speechRates = SPEECH_RATES;
+  protected readonly speaking = signal(false);
+  protected readonly autoRead = signal(this.loadSpeech().auto);
+  protected readonly speechRate = signal(this.loadSpeech().rate);
 
   protected readonly categories = computed(() => this.distinct(this.cards().map((c) => c.category)));
   protected readonly types = computed(() => this.distinct(this.cards().map((c) => c.type)));
@@ -104,6 +121,26 @@ export class Study {
       if (this.index() > Math.max(0, len - 1)) this.index.set(Math.max(0, len - 1));
     });
 
+    // Moving to another card, or flipping, stops whatever is being read. With auto-read on, the new side is read.
+    effect(() => {
+      const card = this.current();
+      const flipped = this.flipped();
+      const auto = this.autoRead();
+      untracked(() => {
+        this.stopSpeaking();
+        if (auto && card) this.speak(this.speechText(card, flipped));
+      });
+    });
+
+    effect(() => {
+      const settings: SpeechSettings = { auto: this.autoRead(), rate: this.speechRate() };
+      try {
+        localStorage.setItem(SPEECH_KEY, JSON.stringify(settings));
+      } catch {
+        /* storage unavailable; the setting just won't persist */
+      }
+    });
+
     effect(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress()));
@@ -123,6 +160,56 @@ export class Study {
     } catch {
       return {};
     }
+  }
+
+  private loadSpeech(): SpeechSettings {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SPEECH_KEY) ?? '{}');
+      return {
+        auto: saved.auto === true,
+        rate: SPEECH_RATES.includes(saved.rate) ? saved.rate : 1,
+      };
+    } catch {
+      return { auto: false, rate: 1 };
+    }
+  }
+
+  /** What is read for the side of the card that is showing. */
+  private speechText(card: FlashCard, flipped: boolean): string {
+    if (!flipped) return card.question;
+    return card.answer ? `Answer. ${card.answer}` : 'There is no answer for this card yet.';
+  }
+
+  private speak(text: string) {
+    if (!this.speechSupported || !text) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = this.speechRate();
+    utterance.onend = () => this.speaking.set(false);
+    utterance.onerror = () => this.speaking.set(false);
+    this.speaking.set(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  protected stopSpeaking() {
+    if (!this.speechSupported) return;
+    window.speechSynthesis.cancel();
+    this.speaking.set(false);
+  }
+
+  protected readAloud() {
+    const card = this.current();
+    if (!card) return;
+    this.stopSpeaking();
+    this.speak(this.speechText(card, this.flipped()));
+  }
+
+  protected toggleAutoRead(event: Event) {
+    this.autoRead.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected setSpeechRate(event: Event) {
+    const rate = Number((event.target as HTMLSelectElement).value);
+    if (SPEECH_RATES.includes(rate)) this.speechRate.set(rate);
   }
 
   protected setFilter(target: { set(v: string): void }, event: Event) {

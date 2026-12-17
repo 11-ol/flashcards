@@ -30,7 +30,7 @@ describe('Study', () => {
 
   it('shows the brand and loads the questions from the API', () => {
     const { el } = load();
-    expect(el.querySelector('h1')?.textContent).toContain('11-OL Interview Cards');
+    expect(el.querySelector('h1')?.textContent).toContain('11-OL Study Cards');
     expect(el.textContent).toContain('Card 1 of 3');
     expect(el.textContent).toContain('What is DNS?');
   });
@@ -147,5 +147,84 @@ describe('Study', () => {
     expect(study.current().id).toBe('q2');
     study.onKey({ key: 'ArrowLeft', target: document.body } as unknown as KeyboardEvent);
     expect(study.current().id).toBe('q1');
+  });
+  describe('read aloud', () => {
+    let speak: ReturnType<typeof vi.fn>;
+    let cancel: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      speak = vi.fn();
+      cancel = vi.fn();
+      vi.stubGlobal('speechSynthesis', { speak, cancel });
+      vi.stubGlobal(
+        'SpeechSynthesisUtterance',
+        class {
+          rate = 1;
+          onend: (() => void) | null = null;
+          onerror: (() => void) | null = null;
+          constructor(public text: string) {}
+        },
+      );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('reads the question when the question side is showing', () => {
+      const { study } = load();
+      speak.mockClear();
+      study.readAloud();
+      expect(speak).toHaveBeenCalledTimes(1);
+      expect(speak.mock.calls[0][0].text).toBe('What is DNS?');
+    });
+
+    it('reads the answer once the card is flipped', () => {
+      const { study } = load();
+      study.flip();
+      speak.mockClear();
+      study.readAloud();
+      expect(speak.mock.calls[0][0].text).toBe('Answer. Names to IPs.');
+    });
+
+    it('says so when a card has no answer yet', () => {
+      const { study } = load();
+      study.next();
+      study.flip();
+      speak.mockClear();
+      study.readAloud();
+      expect(speak.mock.calls[0][0].text).toBe('There is no answer for this card yet.');
+    });
+
+    it('stops speaking when you move to another card', () => {
+      const { fixture, study } = load();
+      cancel.mockClear();
+      study.next();
+      fixture.detectChanges();
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    it('reads each new card by itself only when auto-read is on, and remembers the setting', () => {
+      const { fixture, study } = load();
+      speak.mockClear();
+      study.next();
+      fixture.detectChanges();
+      expect(speak).not.toHaveBeenCalled();
+
+      study.toggleAutoRead({ target: { checked: true } } as unknown as Event);
+      fixture.detectChanges();
+      speak.mockClear();
+      study.next();
+      fixture.detectChanges();
+      expect(speak.mock.calls[0][0].text).toBe('What is a JWT?');
+      expect(JSON.parse(localStorage.getItem('flashcards.speech.v1')!).auto).toBe(true);
+    });
+
+    it('applies the chosen speed and ignores speeds that are not offered', () => {
+      const { study } = load();
+      study.setSpeechRate({ target: { value: '1.5' } } as unknown as Event);
+      study.setSpeechRate({ target: { value: '9' } } as unknown as Event);
+      speak.mockClear();
+      study.readAloud();
+      expect(speak.mock.calls[0][0].rate).toBe(1.5);
+    });
   });
 });
