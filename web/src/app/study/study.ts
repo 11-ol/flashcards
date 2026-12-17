@@ -14,6 +14,8 @@ interface FlashCard {
 }
 
 type Mark = 'known' | 'review';
+/** How far (px) a flipped card must be dragged sideways to count as a swipe. */
+export const SWIPE_DISTANCE = 80;
 const STORAGE_KEY = 'flashcards.progress.v1';
 const SPEECH_KEY = 'flashcards.speech.v1';
 const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
@@ -21,6 +23,15 @@ const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
 interface SpeechSettings {
   auto: boolean;
   rate: number;
+}
+
+/** True on phone-sized screens, where the filters start folded away so the card comes first. */
+function isNarrowScreen(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 640px)').matches
+  );
 }
 
 /** Small deterministic PRNG so a shuffle stays stable while you study. */
@@ -67,6 +78,15 @@ export class Study {
   protected readonly autoRead = signal(this.loadSpeech().auto);
   protected readonly speechRate = signal(this.loadSpeech().rate);
 
+  // Filters start open on wide screens and folded on phones; the visitor can toggle either way.
+  protected readonly filtersOpenAtStart = !isNarrowScreen();
+  protected readonly activeFilterCount = computed(
+    () =>
+      [this.category(), this.type(), this.status()].filter((v) => v !== '').length +
+      (this.shuffled() ? 1 : 0) +
+      (this.hideKnown() ? 1 : 0),
+  );
+
   protected readonly categories = computed(() => this.distinct(this.cards().map((c) => c.category)));
   protected readonly types = computed(() => this.distinct(this.cards().map((c) => c.type)));
 
@@ -102,6 +122,17 @@ export class Study {
   protected readonly reviewCount = computed(
     () => this.cards().filter((c) => this.progress()[c.id] === 'review').length,
   );
+
+  /** Share of all cards marked "Got it", 0 to 100, for the progress ring. */
+  protected readonly knownPercent = computed(() => {
+    const total = this.cards().length;
+    return total ? Math.round((this.knownCount() / total) * 100) : 0;
+  });
+
+  // Swipe a flipped card: right for "Got it", left for "Review again".
+  protected readonly dragX = signal(0);
+  private dragStartX: number | null = null;
+  private dragged = false;
 
   constructor() {
     this.http.get<FlashCard[]>('/api/questions').subscribe({
@@ -238,7 +269,45 @@ export class Study {
   }
 
   protected flip() {
+    // A drag that ends on the card also fires a click; don't let it flip the card.
+    if (this.dragged) {
+      this.dragged = false;
+      return;
+    }
     if (this.current()) this.flipped.update((f) => !f);
+  }
+
+  protected dragStart(e: { clientX: number; pointerId?: number; currentTarget?: EventTarget | null }) {
+    // Keep receiving moves even if the finger slides off the card.
+    if (e.pointerId !== undefined) {
+      (e.currentTarget as Element | null)?.setPointerCapture?.(e.pointerId);
+    }
+    this.dragStartX = e.clientX;
+    this.dragged = false;
+  }
+
+  protected dragMove(e: { clientX: number }) {
+    if (this.dragStartX === null) return;
+    const dx = e.clientX - this.dragStartX;
+    if (Math.abs(dx) > 8) this.dragged = true;
+    // Only an answered (flipped) card can be swiped away; a question card just wobbles.
+    this.dragX.set(this.flipped() ? dx : Math.max(-24, Math.min(24, dx / 4)));
+  }
+
+  protected dragEnd() {
+    if (this.dragStartX === null) return;
+    const dx = this.dragX();
+    this.dragStartX = null;
+    this.dragX.set(0);
+    if (!this.flipped()) return;
+    if (dx >= SWIPE_DISTANCE) this.mark('known');
+    else if (dx <= -SWIPE_DISTANCE) this.mark('review');
+  }
+
+  /** Inline transform for the card while it is being dragged. */
+  protected cardTransform(): string | null {
+    const dx = this.dragX();
+    return dx ? `translateX(${dx}px) rotate(${dx / 30}deg)` : null;
   }
 
   protected next() {

@@ -14,12 +14,46 @@ header p {
   color: var(--text-muted);
 }
 
+.filters-panel {
+  margin-bottom: 1.25rem;
+}
+
+.filters-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: fit-content;
+  min-height: 2.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.filter-count.muted {
+  background: var(--tag-bg);
+  color: var(--text-muted);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.9rem 1.1rem;
   align-items: end;
-  margin-bottom: 1.25rem;
+  margin-top: 0.6rem;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
 }
 
 .filters label {
@@ -47,8 +81,37 @@ select {
   min-width: 9rem;
 }
 
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+.ring {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ring-track {
+  stroke: var(--tag-bg);
+}
+
+.ring-fill {
+  stroke: var(--success-solid);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease;
+}
+
 .counter {
-  margin: 0 0 0.6rem;
+  margin: 0;
   color: var(--text-muted);
   font-size: 0.92rem;
 }
@@ -69,11 +132,57 @@ select {
   border-radius: 14px;
   box-shadow: 0 2px 10px var(--shadow);
   cursor: pointer;
+  touch-action: pan-y; /* vertical scrolling stays native; sideways drags are swipes */
+  user-select: none;
+  animation: flip-to-question 0.35s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .card.flipped {
   background: var(--flipped-bg);
   border-color: var(--flipped-border);
+  animation-name: flip-to-answer;
+}
+
+.card.dragging {
+  transition: none;
+}
+
+.card.swipe-known {
+  border-color: var(--success-solid);
+}
+
+.card.swipe-review {
+  border-color: var(--warn-border);
+}
+
+/* Two identical keyframes with different names, so each flip restarts the animation. */
+@keyframes flip-to-answer {
+  from {
+    transform: perspective(900px) rotateY(-90deg);
+  }
+  to {
+    transform: perspective(900px) rotateY(0);
+  }
+}
+
+@keyframes flip-to-question {
+  from {
+    transform: perspective(900px) rotateY(90deg);
+  }
+  to {
+    transform: perspective(900px) rotateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card.flipped {
+    animation: none;
+    transition: none;
+  }
 }
 
 .meta {
@@ -180,9 +289,19 @@ select {
 
 .controls {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.1rem;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.main-action {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.main-action button {
+  flex: 1;
 }
 
 .controls button {
@@ -193,6 +312,16 @@ select {
   border-radius: 8px;
   background: var(--surface);
   cursor: pointer;
+}
+
+.controls button.show {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.controls button.show:hover {
+  background: var(--primary-hover);
 }
 
 .controls button.known {
@@ -212,11 +341,19 @@ select {
   cursor: not-allowed;
 }
 
+.swipe-hint {
+  display: none;
+}
+
 .footnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.5rem;
   margin-top: 1.1rem;
   color: var(--text-muted);
   font-size: 0.85rem;
 }
+
 
 button.link {
   font: inherit;
@@ -250,9 +387,19 @@ a:focus-visible {
 .speech {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.speech-buttons,
+.speech-options {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem 1.1rem;
-  align-items: end;
-  margin-top: 1.1rem;
+  align-items: center;
 }
 
 .speech button {
@@ -271,8 +418,6 @@ a:focus-visible {
 }
 
 .speech label {
-  display: grid;
-  gap: 0.3rem;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -281,5 +426,137 @@ a:focus-visible {
   display: flex;
   gap: 0.4rem;
   align-items: center;
-  padding-bottom: 0.45rem;
+}
+
+.speech label.speed {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.speech label.speed select {
+  min-width: 0;
+}
+
+/* Touch screens: arrow keys mean nothing, swiping does. */
+@media (hover: none) and (pointer: coarse) {
+  .key-tip {
+    display: none;
+  }
+
+  .swipe-hint {
+    display: block;
+  }
+}
+
+/* Phones: the card comes first, spacing sits on an 8px grid, and the main
+   action lives in a bar at the bottom where the thumb rests. */
+@media (max-width: 640px) {
+  main {
+    padding: 1rem 1rem 2rem;
+  }
+
+  header {
+    padding-right: 3rem; /* room for the theme button */
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  header p {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+  }
+
+  .filters-panel {
+    margin-bottom: 1rem;
+    padding: 0.25rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .filters-panel[open] {
+    padding-bottom: 1rem;
+  }
+
+  .filters-panel summary {
+    width: auto;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .filters .wide,
+  .filters .checks {
+    grid-column: 1 / -1;
+  }
+
+  .filters select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .card {
+    min-height: 15rem;
+    padding: 1rem;
+    border-radius: 16px;
+  }
+
+  .question {
+    font-size: 1.25rem;
+  }
+
+  .controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 1rem -1rem 0;
+    padding: 0.5rem 1rem;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+
+  .controls button {
+    min-height: 3rem;
+    padding: 0.5rem;
+  }
+
+  .controls .step {
+    width: 3rem;
+    flex: none;
+    font-size: 1.15rem;
+  }
+
+  .step-label {
+    display: none;
+  }
+
+  .speech {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .speech-buttons {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+
+  .speech-buttons button {
+    min-height: 3rem;
+  }
+
+  .speech-options {
+    justify-content: space-between;
+  }
+
+  .footnote {
+    justify-content: center;
+  }
 }

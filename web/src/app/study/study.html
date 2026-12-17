@@ -12,55 +12,87 @@
   } @else if (loadError()) {
     <p class="error" role="alert">{{ loadError() }}</p>
   } @else {
-    <section class="filters" aria-label="Filters">
-      <label>
-        <span>Category</span>
-        <select [value]="category()" (change)="setFilter(category, $event)">
-          <option value="">All</option>
-          @for (c of categories(); track c) {
-            <option [value]="c">{{ c }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Type</span>
-        <select [value]="type()" (change)="setFilter(type, $event)">
-          <option value="">All</option>
-          @for (t of types(); track t) {
-            <option [value]="t">{{ t }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Answer status</span>
-        <select [value]="status()" (change)="setFilter(status, $event)">
-          <option value="">All</option>
-          <option value="Verified">Verified</option>
-          <option value="Answered">Answered</option>
-          <option value="Unanswered">Unanswered</option>
-        </select>
-      </label>
-      <label class="check">
-        <input type="checkbox" [checked]="shuffled()" (change)="toggleShuffle($event)" />
-        <span>Shuffle</span>
-      </label>
-      <label class="check">
-        <input type="checkbox" [checked]="hideKnown()" (change)="toggleHideKnown($event)" />
-        <span>Hide cards I know</span>
-      </label>
-    </section>
+    <details class="filters-panel" [open]="filtersOpenAtStart">
+      <summary>
+        Filters
+        @if (activeFilterCount()) {
+          <span class="filter-count">{{ activeFilterCount() }} on</span>
+        } @else {
+          <span class="filter-count muted">All cards</span>
+        }
+      </summary>
+      <section class="filters" aria-label="Filters">
+        <label class="wide">
+          <span>Category</span>
+          <select [value]="category()" (change)="setFilter(category, $event)">
+            <option value="">All</option>
+            @for (c of categories(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Type</span>
+          <select [value]="type()" (change)="setFilter(type, $event)">
+            <option value="">All</option>
+            @for (t of types(); track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Answer status</span>
+          <select [value]="status()" (change)="setFilter(status, $event)">
+            <option value="">All</option>
+            <option value="Verified">Verified</option>
+            <option value="Answered">Answered</option>
+            <option value="Unanswered">Unanswered</option>
+          </select>
+        </label>
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" [checked]="shuffled()" (change)="toggleShuffle($event)" />
+            <span>Shuffle</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="hideKnown()" (change)="toggleHideKnown($event)" />
+            <span>Hide cards I know</span>
+          </label>
+        </div>
+      </section>
+    </details>
 
     @if (current(); as card) {
-      <p class="counter" aria-live="polite">
-        Card {{ index() + 1 }} of {{ deck().length }} ·
-        {{ knownCount() }} got it · {{ reviewCount() }} to review
-      </p>
+      <div class="progress-row">
+        <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="ring-track" cx="18" cy="18" r="15.9155" />
+          <circle
+            class="ring-fill"
+            cx="18"
+            cy="18"
+            r="15.9155"
+            [attr.stroke-dasharray]="knownPercent() + ' 100'"
+          />
+        </svg>
+        <p class="counter" aria-live="polite">
+          Card {{ index() + 1 }} of {{ deck().length }} ·
+          {{ knownCount() }} got it · {{ reviewCount() }} to review
+        </p>
+      </div>
 
       <button
         type="button"
         class="card"
         [class.flipped]="flipped()"
+        [class.dragging]="dragX() !== 0"
+        [class.swipe-known]="flipped() && dragX() > 40"
+        [class.swipe-review]="flipped() && dragX() < -40"
+        [style.transform]="cardTransform()"
         (click)="flip()"
+        (pointerdown)="dragStart($event)"
+        (pointermove)="dragMove($event)"
+        (pointerup)="dragEnd()"
+        (pointercancel)="dragEnd()"
         [attr.aria-label]="flipped() ? 'Showing the answer. Press to show the question.' : 'Showing the question. Press to show the answer.'"
       >
         <span class="meta">
@@ -76,7 +108,7 @@
 
         @if (!flipped()) {
           <span class="question">{{ card.question }}</span>
-          <span class="hint">Click to reveal the answer</span>
+          <span class="hint">Tap or click to see the answer</span>
         } @else {
           <span class="answer-head">
             {{ answerLabel(card) }}
@@ -96,8 +128,26 @@
               This answer hasn't been verified against sources yet. Treat it as a starting point.
             </span>
           }
+          <span class="hint swipe-hint">Swipe right if you got it, left to review it again</span>
         }
       </button>
+
+      <nav class="controls" aria-label="Card controls">
+        <button type="button" class="step" (click)="prev()" aria-label="Previous card">
+          ←<span class="step-label"> Previous</span>
+        </button>
+        <div class="main-action">
+          @if (!flipped()) {
+            <button type="button" class="show" (click)="flip()">Show answer</button>
+          } @else {
+            <button type="button" class="review" (click)="mark('review')">Review again</button>
+            <button type="button" class="known" (click)="mark('known')">Got it</button>
+          }
+        </div>
+        <button type="button" class="step" (click)="next()" aria-label="Next card">
+          <span class="step-label">Next </span>→
+        </button>
+      </nav>
 
       @if (flipped()) {
         @if (card.sources.length) {
@@ -117,37 +167,36 @@
 
       @if (speechSupported) {
         <section class="speech" aria-label="Read aloud">
-          <button type="button" (click)="readAloud()" [attr.aria-label]="flipped() ? 'Read the answer aloud' : 'Read the question aloud'">
-            🔊 Read {{ flipped() ? 'answer' : 'question' }} aloud
-          </button>
-          <button type="button" (click)="stopSpeaking()" [disabled]="!speaking()">Stop</button>
-          <label class="check">
-            <input type="checkbox" [checked]="autoRead()" (change)="toggleAutoRead($event)" />
-            <span>Read each card automatically</span>
-          </label>
-          <label>
-            <span>Speed</span>
-            <select [value]="speechRate()" (change)="setSpeechRate($event)">
-              @for (r of speechRates; track r) {
-                <option [value]="r" [selected]="r === speechRate()">{{ r }}x</option>
-              }
-            </select>
-          </label>
+          <div class="speech-buttons">
+            <button type="button" (click)="readAloud()" [attr.aria-label]="flipped() ? 'Read the answer aloud' : 'Read the question aloud'">
+              🔊 Read {{ flipped() ? 'answer' : 'question' }} aloud
+            </button>
+            <button type="button" (click)="stopSpeaking()" [disabled]="!speaking()">Stop</button>
+          </div>
+          <div class="speech-options">
+            <label class="check">
+              <input type="checkbox" [checked]="autoRead()" (change)="toggleAutoRead($event)" />
+              <span>Read each card automatically</span>
+            </label>
+            <label class="speed">
+              <span>Speed</span>
+              <select [value]="speechRate()" (change)="setSpeechRate($event)">
+                @for (r of speechRates; track r) {
+                  <option [value]="r" [selected]="r === speechRate()">{{ r }}x</option>
+                }
+              </select>
+            </label>
+          </div>
         </section>
       }
 
-      <nav class="controls" aria-label="Card controls">
-        <button type="button" (click)="prev()">← Previous</button>
-        <button type="button" class="review" [disabled]="!flipped()" (click)="mark('review')">Review again</button>
-        <button type="button" class="known" [disabled]="!flipped()" (click)="mark('known')">Got it</button>
-        <button type="button" (click)="next()">Next →</button>
-      </nav>
-
       <p class="footnote">
-        Tip: use the ← → arrow keys to move between cards.
-        <button type="button" class="link" (click)="reshuffle()">Reshuffle</button>
-        ·
-        <button type="button" class="link" (click)="resetProgress()">Reset my progress</button>
+        <span class="key-tip">Tip: use the ← → arrow keys to move between cards.</span>
+        <span class="footnote-links">
+          <button type="button" class="link" (click)="reshuffle()">Reshuffle</button>
+          ·
+          <button type="button" class="link" (click)="resetProgress()">Reset my progress</button>
+        </span>
       </p>
     } @else {
       <p class="note">
