@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -30,11 +30,14 @@ public class PublicApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Quality_assurance_questions_are_seeded_without_answers()
+    public async Task A_fresh_data_file_starts_from_the_deck_that_ships_with_the_app()
     {
-        var qa = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/questions?category=Quality%20Assurance");
-        Assert.Equal(12, qa.GetArrayLength());
-        Assert.All(qa.EnumerateArray(), q => Assert.Equal("Unanswered", q.GetProperty("status").GetString()));
+        // The test data file is empty at start, so it is copied from api/data/questions.xlsx.
+        var all = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/questions");
+        Assert.True(all.GetArrayLength() >= 90);
+        var kcna = await _f.CreateClient().GetFromJsonAsync<JsonElement>("/api/questions?category=KCNA%3A%20Kubernetes%20Fundamentals");
+        Assert.True(kcna.GetArrayLength() > 0);
+        Assert.All(kcna.EnumerateArray(), q => Assert.Equal("Verified", q.GetProperty("status").GetString()));
     }
 
     [Fact]
