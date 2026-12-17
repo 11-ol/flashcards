@@ -22,11 +22,14 @@ public class QuestionStore
     private IReadOnlyList<FlashCard> _cards = [];
     private IReadOnlyList<QuestionSet> _sets = [];
 
+    private readonly string _bundledPath;
+
     public QuestionStore(IConfiguration config, IHostEnvironment env, ILogger<QuestionStore> log)
     {
         _log = log;
         var configured = config["DataFile"] ?? "data/questions.xlsx";
         _path = Path.IsPathRooted(configured) ? configured : Path.Combine(env.ContentRootPath, configured);
+        _bundledPath = Path.Combine(env.ContentRootPath, "data", "questions.xlsx");
         EnsureTemplate();
     }
 
@@ -421,6 +424,16 @@ public class QuestionStore
     {
         if (File.Exists(_path)) return;
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+
+        // When the live file lives somewhere else (the deployed app keeps it under /tmp), start it from the deck
+        // that ships with the app, so a fresh start shows the real cards and not the placeholder ones.
+        if (!string.Equals(Path.GetFullPath(_bundledPath), Path.GetFullPath(_path), StringComparison.OrdinalIgnoreCase)
+            && File.Exists(_bundledPath))
+        {
+            File.Copy(_bundledPath, _path);
+            _log.LogInformation("Started {Path} from the bundled deck {Bundled}", _path, _bundledPath);
+            return;
+        }
 
         using var wb = new XLWorkbook();
         var ws = wb.AddWorksheet(SheetName);
