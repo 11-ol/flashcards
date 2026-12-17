@@ -227,4 +227,73 @@ describe('Study', () => {
       expect(speak.mock.calls[0][0].rate).toBe(1.5);
     });
   });
+  describe('phone layout and swiping', () => {
+    it('shows Show answer before flipping, then Review again and Got it', () => {
+      const { fixture, el, study } = load();
+      const labels = () =>
+        Array.from(el.querySelectorAll('.main-action button')).map((b) => b.textContent!.trim());
+      expect(labels()).toEqual(['Show answer']);
+      study.flip();
+      fixture.detectChanges();
+      expect(labels()).toEqual(['Review again', 'Got it']);
+    });
+
+    it('marks a flipped card as known on a swipe right and to review on a swipe left', () => {
+      const { study } = load();
+      study.flip();
+      study.dragStart({ clientX: 100 });
+      study.dragMove({ clientX: 200 });
+      study.dragEnd();
+      expect(study.progress()['q1']).toBe('known');
+      expect(study.current().id).toBe('q2');
+
+      study.flip();
+      study.dragStart({ clientX: 200 });
+      study.dragMove({ clientX: 100 });
+      study.dragEnd();
+      expect(study.progress()['q2']).toBe('review');
+    });
+
+    it('ignores short drags and swipes on a card that is not flipped', () => {
+      const { study } = load();
+      study.dragStart({ clientX: 100 });
+      study.dragMove({ clientX: 300 });
+      study.dragEnd();
+      expect(study.progress()).toEqual({});
+
+      study.flip();
+      study.dragStart({ clientX: 100 });
+      study.dragMove({ clientX: 140 });
+      study.dragEnd();
+      expect(study.progress()).toEqual({});
+      expect(study.dragX()).toBe(0);
+    });
+
+    it('does not flip the card when a drag ends with a click', () => {
+      const { study } = load();
+      study.dragStart({ clientX: 100 });
+      study.dragMove({ clientX: 130 });
+      study.dragEnd();
+      study.flip(); // the click the browser fires after the drag
+      expect(study.flipped()).toBe(false);
+      study.flip();
+      expect(study.flipped()).toBe(true);
+    });
+
+    it('fills the progress ring with the share of cards marked Got it', () => {
+      const { study } = load();
+      expect(study.knownPercent()).toBe(0);
+      study.flip();
+      study.mark('known');
+      expect(study.knownPercent()).toBe(33);
+    });
+
+    it('counts the filters that are switched on', () => {
+      const { study } = load();
+      expect(study.activeFilterCount()).toBe(0);
+      study.type.set('Technical');
+      study.shuffled.set(true);
+      expect(study.activeFilterCount()).toBe(2);
+    });
+  });
 });
