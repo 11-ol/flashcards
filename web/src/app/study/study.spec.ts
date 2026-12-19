@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Study, hasTouch, isMobile } from './study';
+import { Study } from './study';
 
 const CARDS = [
   { id: 'q1', question: 'What is DNS?', category: 'Web', type: 'Technical', level: 'Any', status: 'Verified', answer: 'Names to IPs.', sources: ['https://www.example.com/dns'], submittedBy: '' },
@@ -227,179 +227,6 @@ describe('Study', () => {
       expect(speak.mock.calls[0][0].rate).toBe(1.5);
     });
   });
-  /** Loads the page as if on a touch screen and switches to swipe mode. */
-  function loadInSwipeMode() {
-    const loaded = load();
-    loaded.study.touchCapable.set(true);
-    loaded.study.toggleNavMode();
-    loaded.fixture.detectChanges();
-    return loaded;
-  }
-
-  describe('button mode and swipe mode', () => {
-    /** The one place that says which mode is on: the switch button on touch screens, a plain label otherwise. */
-    const modeLabel = (el: HTMLElement) =>
-      (el.querySelector('.mode-switch') ?? el.querySelector('.mode-label'))?.textContent?.trim();
-    const switchButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.mode-switch');
-    const mainLabels = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll('.main-action button')).map((b) => b.textContent!.trim());
-
-    function fakeMatchMedia(mobile: boolean) {
-      const original = window.matchMedia;
-      window.matchMedia = ((q: string) => ({
-        matches: mobile && (q.includes('coarse') || q.includes('hover: none')),
-        media: q,
-      })) as any;
-      return () => {
-        window.matchMedia = original;
-      };
-    }
-
-    it('starts a PC in button mode and always shows which mode is on', () => {
-      const restore = fakeMatchMedia(false);
-      try {
-        const { study, el } = load();
-        expect(study.navMode()).toBe('buttons');
-        expect(modeLabel(el)).toBe('Button mode');
-      } finally {
-        restore();
-      }
-    });
-
-    it('starts a phone in swipe mode with no tip banner, and one button that says it all', () => {
-      const restore = fakeMatchMedia(true);
-      try {
-        expect(isMobile()).toBe(true);
-        const { study, el } = load();
-        expect(study.navMode()).toBe('swipe');
-        expect(modeLabel(el)).toBe('Swipe mode · tap for buttons');
-        expect(el.querySelector('.mode-label')).toBeNull();
-        expect(el.querySelector('.swipe-nudge')).toBeNull();
-        expect(el.textContent).not.toContain('Cards swipe here');
-      } finally {
-        restore();
-      }
-    });
-
-    it('rocks a flipped card until the first swipe, then never again on this device', () => {
-      const restore = fakeMatchMedia(true);
-      try {
-        const { study, el, fixture } = load();
-        study.flip();
-        fixture.detectChanges();
-        expect(el.querySelector('.card')?.classList).toContain('nudge');
-
-        study.dragStart({ clientX: 100 });
-        study.dragMove({ clientX: 220 });
-        study.dragEnd();
-        study.flip(); // the click after the drag
-        study.flip();
-        fixture.detectChanges();
-        expect(el.querySelector('.card')?.classList).not.toContain('nudge');
-        expect(localStorage.getItem('flashcards.swipenudge.v1')).toBe('seen');
-      } finally {
-        restore();
-      }
-    });
-
-    it('keeps a phone visitor in button mode once they chose it', () => {
-      localStorage.setItem('flashcards.navmode.v1', 'buttons');
-      const restore = fakeMatchMedia(true);
-      try {
-        const { study } = load();
-        expect(study.navMode()).toBe('buttons');
-      } finally {
-        restore();
-      }
-    });
-
-    it('offers no swipe mode on a PC without a touch screen', () => {
-      const { study, el, fixture } = load();
-      study.touchCapable.set(false);
-      fixture.detectChanges();
-      expect(switchButton(el)).toBeNull();
-      study.toggleNavMode();
-      expect(study.navMode()).toBe('buttons');
-    });
-
-    it('falls back to button mode when a saved swipe choice meets a device without touch', () => {
-      localStorage.setItem('flashcards.navmode.v1', 'swipe');
-      const { study, el, fixture } = load();
-      study.touchCapable.set(false);
-      fixture.detectChanges();
-      expect(study.navMode()).toBe('buttons');
-      expect(modeLabel(el)).toBe('Button mode');
-    });
-
-    it('switches to swipe mode and back on a touch screen, and remembers the choice', () => {
-      const { study, el, fixture } = load();
-      study.touchCapable.set(true);
-      fixture.detectChanges();
-      expect(modeLabel(el)).toBe('Button mode · tap for swipe');
-      expect(switchButton(el)?.getAttribute('aria-label')).toBe('Button mode is on. Tap to swipe instead.');
-
-      switchButton(el)!.click();
-      fixture.detectChanges();
-      expect(study.navMode()).toBe('swipe');
-      expect(modeLabel(el)).toBe('Swipe mode · tap for buttons');
-      expect(switchButton(el)?.getAttribute('aria-label')).toBe('Swipe mode is on. Tap to use buttons instead.');
-      expect(localStorage.getItem('flashcards.navmode.v1')).toBe('swipe');
-
-      switchButton(el)!.click();
-      fixture.detectChanges();
-      expect(study.navMode()).toBe('buttons');
-      expect(modeLabel(el)).toBe('Button mode · tap for swipe');
-      expect(localStorage.getItem('flashcards.navmode.v1')).toBe('buttons');
-    });
-
-    it('ignores swipes in button mode, so the buttons do the work', () => {
-      const { study, el, fixture } = load();
-      study.touchCapable.set(true);
-      study.flip();
-      study.dragStart({ clientX: 100 });
-      study.dragMove({ clientX: 300 });
-      study.dragEnd();
-      fixture.detectChanges();
-      expect(study.dragX()).toBe(0);
-      expect(study.progress()).toEqual({});
-      expect(study.flipped()).toBe(true);
-      expect(mainLabels(el)).toEqual(['Review again', 'Got it']);
-    });
-
-    it('in swipe mode, a flipped card shows swipe help in place of the mark buttons', () => {
-      const { study, el, fixture } = loadInSwipeMode();
-      expect(mainLabels(el)).toEqual(['Show answer']);
-      study.flip();
-      fixture.detectChanges();
-      expect(mainLabels(el)).toEqual([]);
-      expect(el.querySelector('.swipe-help')?.textContent).toContain('right for Got it');
-      expect(el.querySelector('.card')?.classList).toContain('swipe-mode');
-    });
-
-    it('shows Previous and Next only in button mode, and keeps Show answer in both', () => {
-      const { el, fixture, study } = load();
-      const steps = () => el.querySelectorAll('.controls .step').length;
-      expect(steps()).toBe(2);
-      study.touchCapable.set(true);
-      study.toggleNavMode();
-      fixture.detectChanges();
-      expect(steps()).toBe(0);
-      expect(Array.from(el.querySelectorAll('.main-action button')).map((b) => b.textContent!.trim())).toEqual([
-        'Show answer',
-      ]);
-    });
-
-    it('detects a touch screen from the browser', () => {
-      const original = Object.getOwnPropertyDescriptor(navigator, 'maxTouchPoints');
-      Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
-      expect(hasTouch()).toBe(false);
-      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
-      expect(hasTouch()).toBe(true);
-      if (original) Object.defineProperty(navigator, 'maxTouchPoints', original);
-      else delete (navigator as any).maxTouchPoints;
-    });
-  });
-
   describe('phone layout and swiping', () => {
     it('shows Show answer before flipping, then Review again and Got it', () => {
       const { fixture, el, study } = load();
@@ -412,7 +239,7 @@ describe('Study', () => {
     });
 
     it('marks a flipped card as known on a swipe right and to review on a swipe left', () => {
-      const { study } = loadInSwipeMode();
+      const { study } = load();
       study.flip();
       study.dragStart({ clientX: 100 });
       study.dragMove({ clientX: 200 });
@@ -431,7 +258,7 @@ describe('Study', () => {
     });
 
     it('ignores short drags and swipes on a card that is not flipped', () => {
-      const { study } = loadInSwipeMode();
+      const { study } = load();
       study.dragStart({ clientX: 100 });
       study.dragMove({ clientX: 300 });
       study.dragEnd();
@@ -448,7 +275,7 @@ describe('Study', () => {
     });
 
     it('does not flip the card when a drag ends with a click', () => {
-      const { study } = loadInSwipeMode();
+      const { study } = load();
       study.dragStart({ clientX: 100 });
       study.dragMove({ clientX: 130 });
       study.dragEnd();

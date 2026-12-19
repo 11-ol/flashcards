@@ -80,26 +80,9 @@
         </p>
       </div>
 
-      <div class="mode-bar">
-        @if (touchCapable()) {
-          <button
-            type="button"
-            class="mode-switch"
-            (click)="toggleNavMode()"
-            [attr.aria-label]="navMode() === 'swipe' ? 'Swipe mode is on. Tap to use buttons instead.' : 'Button mode is on. Tap to swipe instead.'"
-          >
-            {{ navMode() === 'swipe' ? 'Swipe mode · tap for buttons' : 'Button mode · tap for swipe' }}
-          </button>
-        } @else {
-          <span class="mode-label">Button mode</span>
-        }
-      </div>
-
       <button
         type="button"
         class="card"
-        [class.swipe-mode]="navMode() === 'swipe'"
-        [class.nudge]="showSwipeNudge() && flipped() && dragX() === 0"
         [class.flipped]="flipped()"
         [class.dragging]="dragX() !== 0"
         [class.swipe-known]="flipped() && dragX() > 40"
@@ -145,30 +128,25 @@
               This answer hasn't been verified against sources yet. Treat it as a starting point.
             </span>
           }
+          <span class="hint swipe-hint">Swipe right if you got it, left to review it again</span>
         }
       </button>
 
       <nav class="controls" aria-label="Card controls">
-        @if (navMode() === 'buttons') {
-          <button type="button" class="step" (click)="prev()" aria-label="Previous card">
-            ←<span class="step-label"> Previous</span>
-          </button>
-        }
+        <button type="button" class="step" (click)="prev()" aria-label="Previous card">
+          ←<span class="step-label"> Previous</span>
+        </button>
         <div class="main-action">
           @if (!flipped()) {
             <button type="button" class="show" (click)="flip()">Show answer</button>
-          } @else if (navMode() === 'swipe') {
-            <p class="swipe-help">Swipe the card: right for Got it, left for Review again</p>
           } @else {
             <button type="button" class="review" (click)="mark('review')">Review again</button>
             <button type="button" class="known" (click)="mark('known')">Got it</button>
           }
         </div>
-        @if (navMode() === 'buttons') {
-          <button type="button" class="step" (click)="next()" aria-label="Next card">
-            <span class="step-label">Next </span>→
-          </button>
-        }
+        <button type="button" class="step" (click)="next()" aria-label="Next card">
+          <span class="step-label">Next </span>→
+        </button>
       </nav>
 
       @if (flipped()) {
