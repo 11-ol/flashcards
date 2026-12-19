@@ -80,32 +80,9 @@
         </p>
       </div>
 
-      <div class="mode-bar">
-        <span class="mode-label" aria-live="polite">
-          {{ navMode() === 'swipe' ? 'Swipe mode' : 'Button mode' }}
-        </span>
-        @if (touchCapable()) {
-          <button type="button" class="mode-switch" (click)="toggleNavMode()">
-            {{ navMode() === 'swipe' ? 'Switch to button mode' : 'Switch to swipe mode' }}
-          </button>
-        }
-      </div>
-
-      @if (showSwipeNudge()) {
-        <div class="swipe-nudge" role="note">
-          <span>
-            👆 Cards swipe here. Tap the card to see the answer, then swipe right if you knew it, or left to review it
-            again.
-          </span>
-          <button type="button" class="nudge-close" (click)="dismissSwipeNudge()" aria-label="Hide this tip">✕</button>
-        </div>
-      }
-
       <button
         type="button"
         class="card"
-        [class.swipe-mode]="navMode() === 'swipe'"
-        [class.nudge]="showSwipeNudge() && flipped() && dragX() === 0"
         [class.flipped]="flipped()"
         [class.dragging]="dragX() !== 0"
         [class.swipe-known]="flipped() && dragX() > 40"
@@ -151,9 +128,7 @@
               This answer hasn't been verified against sources yet. Treat it as a starting point.
             </span>
           }
-          @if (navMode() === 'swipe') {
-            <span class="hint swipe-hint">Swipe right if you got it, left to review it again</span>
-          }
+          <span class="hint swipe-hint">Swipe right if you got it, left to review it again</span>
         }
       </button>
 
@@ -164,8 +139,6 @@
         <div class="main-action">
           @if (!flipped()) {
             <button type="button" class="show" (click)="flip()">Show answer</button>
-          } @else if (navMode() === 'swipe') {
-            <p class="swipe-help">Swipe the card: right for Got it, left for Review again</p>
           } @else {
             <button type="button" class="review" (click)="mark('review')">Review again</button>
             <button type="button" class="known" (click)="mark('known')">Got it</button>

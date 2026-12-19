@@ -14,15 +14,11 @@ interface FlashCard {
 }
 
 type Mark = 'known' | 'review';
-/** How a visitor moves through cards: the buttons on the bar, or swiping a flipped card. */
-export type NavMode = 'buttons' | 'swipe';
 /** How far (px) a flipped card must be dragged sideways to count as a swipe. */
 export const SWIPE_DISTANCE = 80;
 const STORAGE_KEY = 'flashcards.progress.v1';
 const SPEECH_KEY = 'flashcards.speech.v1';
 const SPEECH_RATES = [0.75, 1, 1.25, 1.5];
-const NAV_MODE_KEY = 'flashcards.navmode.v1';
-const SWIPE_NUDGE_KEY = 'flashcards.swipenudge.v1';
 
 interface SpeechSettings {
   auto: boolean;
@@ -35,24 +31,6 @@ function isNarrowScreen(): boolean {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(max-width: 640px)').matches
-  );
-}
-
-/** True when the device has a touch screen, so swiping is possible. A mouse-only PC gets buttons only. */
-export function hasTouch(): boolean {
-  if (typeof window === 'undefined') return false;
-  const coarse =
-    typeof window.matchMedia === 'function' && window.matchMedia('(any-pointer: coarse)').matches;
-  const touchPoints = typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0;
-  return coarse || touchPoints;
-}
-
-/** True on phones and tablets, where touch is the main way in. Touch-screen laptops still count as PCs. */
-export function isMobile(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(hover: none) and (pointer: coarse)').matches
   );
 }
 
@@ -99,18 +77,6 @@ export class Study {
   protected readonly speaking = signal(false);
   protected readonly autoRead = signal(this.loadSpeech().auto);
   protected readonly speechRate = signal(this.loadSpeech().rate);
-
-  // Phones start in swipe mode and PCs in button mode. Swipe mode is offered only on touch screens,
-  // and a visitor's own choice is kept on this device.
-  protected readonly touchCapable = signal(hasTouch());
-  private readonly savedNavMode = signal<NavMode>(this.loadNavMode(isMobile()));
-  protected readonly navMode = computed<NavMode>(() =>
-    this.savedNavMode() === 'swipe' && this.touchCapable() ? 'swipe' : 'buttons',
-  );
-
-  // A one-time nudge that cards can be swiped, shown in swipe mode until the first swipe or until dismissed.
-  private readonly swipeNudgeSeen = signal(this.loadNudgeSeen());
-  protected readonly showSwipeNudge = computed(() => this.navMode() === 'swipe' && !this.swipeNudgeSeen());
 
   // Filters start open on wide screens and folded on phones; the visitor can toggle either way.
   protected readonly filtersOpenAtStart = !isNarrowScreen();
@@ -227,51 +193,6 @@ export class Study {
     }
   }
 
-  private loadNavMode(mobile: boolean): NavMode {
-    const fallback: NavMode = mobile ? 'swipe' : 'buttons';
-    try {
-      const saved = localStorage.getItem(NAV_MODE_KEY);
-      return saved === 'swipe' || saved === 'buttons' ? saved : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  private loadNudgeSeen(): boolean {
-    try {
-      return localStorage.getItem(SWIPE_NUDGE_KEY) === 'seen';
-    } catch {
-      return false;
-    }
-  }
-
-  /** Hides the swipe nudge for good on this device. */
-  protected dismissSwipeNudge() {
-    this.swipeNudgeSeen.set(true);
-    try {
-      localStorage.setItem(SWIPE_NUDGE_KEY, 'seen');
-    } catch {
-      /* storage unavailable; the nudge may show again next visit */
-    }
-  }
-
-  /** Switches between button mode and swipe mode. Swipe mode is only possible on a touch screen. */
-  protected toggleNavMode() {
-    let chosen: NavMode;
-    if (this.navMode() === 'swipe') chosen = 'buttons';
-    else if (this.touchCapable()) chosen = 'swipe';
-    else return;
-    this.savedNavMode.set(chosen);
-    try {
-      localStorage.setItem(NAV_MODE_KEY, chosen);
-    } catch {
-      /* storage unavailable; the choice just won't persist */
-    }
-    this.dragStartX = null;
-    this.dragged = false;
-    this.dragX.set(0);
-  }
-
   private loadSpeech(): SpeechSettings {
     try {
       const saved = JSON.parse(localStorage.getItem(SPEECH_KEY) ?? '{}');
@@ -357,8 +278,6 @@ export class Study {
   }
 
   protected dragStart(e: { clientX: number; pointerId?: number; currentTarget?: EventTarget | null }) {
-    // In button mode the card only flips; dragging does nothing.
-    if (this.navMode() !== 'swipe') return;
     // Keep receiving moves even if the finger slides off the card.
     if (e.pointerId !== undefined) {
       (e.currentTarget as Element | null)?.setPointerCapture?.(e.pointerId);
@@ -381,7 +300,6 @@ export class Study {
     this.dragStartX = null;
     this.dragX.set(0);
     if (!this.flipped()) return;
-    if (Math.abs(dx) >= SWIPE_DISTANCE && this.showSwipeNudge()) this.dismissSwipeNudge();
     if (dx >= SWIPE_DISTANCE) this.mark('known');
     else if (dx <= -SWIPE_DISTANCE) this.mark('review');
   }

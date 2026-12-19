@@ -132,7 +132,7 @@ select {
   border-radius: 14px;
   box-shadow: 0 2px 10px var(--shadow);
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-y; /* vertical scrolling stays native; sideways drags are swipes */
   user-select: none;
   animation: flip-to-question 0.35s ease;
   transition:
@@ -341,93 +341,8 @@ select {
   cursor: not-allowed;
 }
 
-.card.swipe-mode {
-  touch-action: pan-y; /* vertical scrolling stays native; sideways drags are swipes */
-}
-
-.mode-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-  font-size: 0.85rem;
-}
-
-.mode-label {
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.mode-switch {
-  font: inherit;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: inherit;
-  cursor: pointer;
-}
-
-.swipe-nudge {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  font-size: 0.85rem;
-}
-
-.swipe-nudge span {
-  flex: 1;
-}
-
-.nudge-close {
-  flex: none;
-  font: inherit;
-  padding: 0 0.25rem;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-/* While the nudge shows, a flipped card rocks right then left once to show it can be swiped. */
-.card.flipped.nudge {
-  animation:
-    flip-to-answer 0.35s ease,
-    swipe-nudge 1.2s ease 0.6s 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card.flipped.nudge {
-    animation: none;
-  }
-}
-
-@keyframes swipe-nudge {
-  0%,
-  100% {
-    transform: translateX(0) rotate(0);
-  }
-  30% {
-    transform: translateX(28px) rotate(1deg);
-  }
-  65% {
-    transform: translateX(-28px) rotate(-1deg);
-  }
-}
-
-.swipe-help {
-  flex: 1;
-  margin: 0;
-  align-self: center;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+.swipe-hint {
+  display: none;
 }
 
 .footnote {
@@ -527,6 +442,10 @@ a:focus-visible {
 @media (hover: none) and (pointer: coarse) {
   .key-tip {
     display: none;
+  }
+
+  .swipe-hint {
+    display: block;
   }
 }
 
