@@ -361,7 +361,6 @@ select {
 
 .mode-switch {
   font: inherit;
-  font-weight: 600;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -370,7 +369,33 @@ select {
   cursor: pointer;
 }
 
-/* Until the first swipe on this device, a flipped card in swipe mode rocks right then left once to show it can be swiped. */
+.swipe-nudge {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+.swipe-nudge span {
+  flex: 1;
+}
+
+.nudge-close {
+  flex: none;
+  font: inherit;
+  padding: 0 0.25rem;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* While the nudge shows, a flipped card rocks right then left once to show it can be swiped. */
 .card.flipped.nudge {
   animation:
     flip-to-answer 0.35s ease,

@@ -108,7 +108,7 @@ export class Study {
     this.savedNavMode() === 'swipe' && this.touchCapable() ? 'swipe' : 'buttons',
   );
 
-  // Until the first swipe on this device, a flipped card in swipe mode rocks once to show it can be swiped.
+  // A one-time nudge that cards can be swiped, shown in swipe mode until the first swipe or until dismissed.
   private readonly swipeNudgeSeen = signal(this.loadNudgeSeen());
   protected readonly showSwipeNudge = computed(() => this.navMode() === 'swipe' && !this.swipeNudgeSeen());
 
@@ -245,8 +245,8 @@ export class Study {
     }
   }
 
-  /** Stops the swipe nudge for good on this device. */
-  private dismissSwipeNudge() {
+  /** Hides the swipe nudge for good on this device. */
+  protected dismissSwipeNudge() {
     this.swipeNudgeSeen.set(true);
     try {
       localStorage.setItem(SWIPE_NUDGE_KEY, 'seen');
