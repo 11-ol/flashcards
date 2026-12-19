@@ -237,7 +237,9 @@ describe('Study', () => {
   }
 
   describe('button mode and swipe mode', () => {
-    const modeLabel = (el: HTMLElement) => el.querySelector('.mode-label')?.textContent?.trim();
+    /** The one place that says which mode is on: the switch button on touch screens, a plain label otherwise. */
+    const modeLabel = (el: HTMLElement) =>
+      (el.querySelector('.mode-switch') ?? el.querySelector('.mode-label'))?.textContent?.trim();
     const switchButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.mode-switch');
     const mainLabels = (el: HTMLElement) =>
       Array.from(el.querySelectorAll('.main-action button')).map((b) => b.textContent!.trim());
@@ -264,15 +266,25 @@ describe('Study', () => {
       }
     });
 
-    it('starts a phone in swipe mode with a one-time swipe nudge', () => {
+    it('starts a phone in swipe mode with no tip banner, and one button that says it all', () => {
       const restore = fakeMatchMedia(true);
       try {
         expect(isMobile()).toBe(true);
-        const { study, el, fixture } = load();
+        const { study, el } = load();
         expect(study.navMode()).toBe('swipe');
-        expect(modeLabel(el)).toBe('Swipe mode');
-        expect(el.querySelector('.swipe-nudge')?.textContent).toContain('swipe right');
+        expect(modeLabel(el)).toBe('Swipe mode · tap for buttons');
+        expect(el.querySelector('.mode-label')).toBeNull();
+        expect(el.querySelector('.swipe-nudge')).toBeNull();
+        expect(el.textContent).not.toContain('Cards swipe here');
+      } finally {
+        restore();
+      }
+    });
 
+    it('rocks a flipped card until the first swipe, then never again on this device', () => {
+      const restore = fakeMatchMedia(true);
+      try {
+        const { study, el, fixture } = load();
         study.flip();
         fixture.detectChanges();
         expect(el.querySelector('.card')?.classList).toContain('nudge');
@@ -280,28 +292,11 @@ describe('Study', () => {
         study.dragStart({ clientX: 100 });
         study.dragMove({ clientX: 220 });
         study.dragEnd();
+        study.flip(); // the click after the drag
+        study.flip();
         fixture.detectChanges();
-        expect(el.querySelector('.swipe-nudge')).toBeNull();
+        expect(el.querySelector('.card')?.classList).not.toContain('nudge');
         expect(localStorage.getItem('flashcards.swipenudge.v1')).toBe('seen');
-      } finally {
-        restore();
-      }
-    });
-
-    it('does not show the swipe nudge again once it was dismissed', () => {
-      const restore = fakeMatchMedia(true);
-      try {
-        const first = load();
-        (first.el.querySelector('.nudge-close') as HTMLButtonElement).click();
-        first.fixture.detectChanges();
-        expect(first.el.querySelector('.swipe-nudge')).toBeNull();
-
-        TestBed.resetTestingModule();
-        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-        http = TestBed.inject(HttpTestingController);
-        const second = load();
-        expect(second.study.navMode()).toBe('swipe');
-        expect(second.el.querySelector('.swipe-nudge')).toBeNull();
       } finally {
         restore();
       }
@@ -340,19 +335,20 @@ describe('Study', () => {
       const { study, el, fixture } = load();
       study.touchCapable.set(true);
       fixture.detectChanges();
-      expect(switchButton(el)?.textContent?.trim()).toBe('Switch to swipe mode');
+      expect(modeLabel(el)).toBe('Button mode · tap for swipe');
+      expect(switchButton(el)?.getAttribute('aria-label')).toBe('Button mode is on. Tap to swipe instead.');
 
       switchButton(el)!.click();
       fixture.detectChanges();
       expect(study.navMode()).toBe('swipe');
-      expect(modeLabel(el)).toBe('Swipe mode');
-      expect(switchButton(el)?.textContent?.trim()).toBe('Switch to button mode');
+      expect(modeLabel(el)).toBe('Swipe mode · tap for buttons');
+      expect(switchButton(el)?.getAttribute('aria-label')).toBe('Swipe mode is on. Tap to use buttons instead.');
       expect(localStorage.getItem('flashcards.navmode.v1')).toBe('swipe');
 
       switchButton(el)!.click();
       fixture.detectChanges();
       expect(study.navMode()).toBe('buttons');
-      expect(modeLabel(el)).toBe('Button mode');
+      expect(modeLabel(el)).toBe('Button mode · tap for swipe');
       expect(localStorage.getItem('flashcards.navmode.v1')).toBe('buttons');
     });
 
@@ -368,7 +364,6 @@ describe('Study', () => {
       expect(study.progress()).toEqual({});
       expect(study.flipped()).toBe(true);
       expect(mainLabels(el)).toEqual(['Review again', 'Got it']);
-      expect(el.querySelector('.swipe-hint')).toBeNull();
     });
 
     it('in swipe mode, a flipped card shows swipe help in place of the mark buttons', () => {
@@ -378,20 +373,20 @@ describe('Study', () => {
       fixture.detectChanges();
       expect(mainLabels(el)).toEqual([]);
       expect(el.querySelector('.swipe-help')?.textContent).toContain('right for Got it');
-      expect(el.querySelector('.swipe-hint')).not.toBeNull();
       expect(el.querySelector('.card')?.classList).toContain('swipe-mode');
     });
 
-    it('keeps Previous, Next and read aloud in both modes', () => {
+    it('shows Previous and Next only in button mode, and keeps Show answer in both', () => {
       const { el, fixture, study } = load();
       const steps = () => el.querySelectorAll('.controls .step').length;
       expect(steps()).toBe(2);
       study.touchCapable.set(true);
       study.toggleNavMode();
       fixture.detectChanges();
-      expect(steps()).toBe(2);
-      study.next();
-      expect(study.current().id).toBe('q2');
+      expect(steps()).toBe(0);
+      expect(Array.from(el.querySelectorAll('.main-action button')).map((b) => b.textContent!.trim())).toEqual([
+        'Show answer',
+      ]);
     });
 
     it('detects a touch screen from the browser', () => {
